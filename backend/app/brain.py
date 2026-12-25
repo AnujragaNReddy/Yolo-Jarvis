@@ -88,6 +88,14 @@ def context_note() -> str:
 
 REFUSAL = re.compile(r"(don't|do not|can't|cannot|unable to) (have )?(direct )?(access|real-time|browse|retrieve)"
                      r"|(as of|since) my (last|knowledge|training)|my (knowledge|training) (cutoff|data)", re.I)
+# Questions that clearly need fresh facts from the web. A 3B model often picks the wrong tool for these (weather
+# for "price of bitcoin", calculate for prices), so they search first and the model only summarises the results.
+NEEDS_SEARCH = re.compile(
+    r"\b(price of|prices? (of|for)|stock price|share price|exchange rate|how much is (a |an |one )?\w+ (worth|in)|"
+    r"bitcoin|ethereum|crypto|who won|winner of|won the|scores?( of| in)|match result|results? of|"
+    r"(current|new|latest|present) (ceo|president|prime minister|pm|chief minister|governor|captain|champion|owner|"
+    r"coach|chairman|leader)|who is the (ceo|president|prime minister|pm|chief minister|captain|owner|coach|chairman)|"
+    r"who (runs|owns|leads|heads) )", re.I)
 PROMISE = re.compile(r"^(sure[,!.]? )?(let me|i'll|i will) (check|look|fetch|find|search)", re.I)
 
 THINKING_FAMILIES = ("qwen3", "deepseek-r1", "magistral", "gpt-oss")
@@ -324,7 +332,10 @@ async def handle(text: str) -> AsyncIterator[dict]:
         for round_no in range(config.MAX_TOOL_ROUNDS + 1):
             if approval:
                 break
-            msg = await _llm(messages, use_tools=round_no < config.MAX_TOOL_ROUNDS, tools=cloud_tools)
+            if round_no == 0 and NEEDS_SEARCH.search(text):
+                msg = {"content": "", "tool_calls": [{"function": {"name": "web_search", "arguments": {"query": text}}}]}
+            else:
+                msg = await _llm(messages, use_tools=round_no < config.MAX_TOOL_ROUNDS, tools=cloud_tools)
             calls = msg.get("tool_calls") or []
             content = _tidy(msg.get("content") or "")
             if not calls and not used and (not content or REFUSAL.search(content)

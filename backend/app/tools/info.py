@@ -93,10 +93,15 @@ def web_search(query: str) -> str:
     from ddgs import DDGS
     from ddgs.exceptions import DDGSException
 
-    try:
-        results = DDGS().text(query, max_results=5)
-    except DDGSException:
-        results = []
+    results = []
+    for attempt in range(2):  # DuckDuckGo sometimes returns nothing for a moment; one retry usually works
+        try:
+            results = DDGS().text(query, max_results=5)
+        except DDGSException:
+            results = []
+        if results:
+            break
+        time.sleep(1)
     if not results:
         return f"The web search found nothing for {query}."
     return "\n".join(f"- {r['title']}: {r['body'][:240]}" for r in results)

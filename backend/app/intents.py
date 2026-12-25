@@ -329,7 +329,7 @@ def match(raw: str) -> dict | None:
         return _r(system.play_youtube(m.group("q")), "play_youtube")
 
     span = rf"{NUM} {UNITS}(?:,? (?:and )?{NUM} {UNITS})?"
-    if re.fullmatch(rf"(set |start |make )?(an? )?(timer (for )?{span}|{span} timer)", t):
+    if re.fullmatch(rf"(set |start |make )?(an? |the |my )?(timer (for )?{span}|{span} timer)", t):
         mins = sum(_minutes(n, u) for n, u in re.findall(rf"{NUM} {UNITS}", t))
         return _r(timers.set_timer(minutes=mins), "set_timer")
     if m := re.fullmatch(rf"remind me (to |about )?(?P<what>.+?) in {NUM} {UNITS}", t):
