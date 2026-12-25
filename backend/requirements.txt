@@ -6,4 +6,5 @@ psutil>=6.0
 ddgs>=9.0
 python-dotenv>=1.0
 faster-whisper>=1.1
+av>=12,<16  # faster-whisper 1.2 passes an option PyAV 16+ removed; newer PyAV breaks tap-to-talk
 cryptography>=43
